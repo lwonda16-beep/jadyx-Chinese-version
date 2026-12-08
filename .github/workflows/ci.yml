@@ -3,8 +3,8 @@
 #
 # Every pull request must build. A merge to main does not build again: the PR already built the
 # merged result (pull_request checks out the merge commit), and Release builds main itself. Run it
-# by hand (Actions -> CI -> Run workflow, on any branch) to also get a signed test appx as a 14-day
-# artifact.
+# by hand (Actions -> CI -> Run workflow, on any branch). Signed test appx packaging is opt-in and
+# requires the signing secrets.
 
 name: CI
 
@@ -16,7 +16,7 @@ on:
       package:
         description: Also make a signed test appx
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
