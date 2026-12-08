@@ -659,8 +659,12 @@ vacío **no compila**. Marcadores posicionales `{0}`, `{1}` (la traducción pued
 plurales con la regla CLDR del idioma (`Plural`). El menú en juego usa la misma traducción (con
 texto real desde la sección de cheats, más abajo).
 
-Idiomas: inglés (`en`), español (`es`) y portugués de Brasil (`pt-BR`, trato "você"). En pt la
-regla CLDR pone 0 con el singular ("0 jogo", "1 jogo", "2 jogos").
+Idiomas: inglés (`en`), español (`es`), portugués de Brasil (`pt-BR`, trato "você") y chino
+simplificado (`zh-CN`). Los cuatro catálogos cubren todos los IDs de `I18n::Text`, comprobados
+en compilación; el catálogo chino incluye biblioteca, ajustes, contenido, Mods, red, estadísticas,
+Pulse y actualizador. El portal web integrado también negocia `zh-CN`/`zh-Hans` y traduce sus
+vistas de importación, biblioteca, partidas guardadas, amiibo, Nextendo, sistema y logs. En pt
+la regla CLDR pone 0 con el singular ("0 jogo", "1 jogo", "2 jogos").
 
 Negociación BCP 47: preferencias de Windows en orden; para cada una, la etiqueta recortando
 subetiquetas (`es-CO` -> `es`) y si no, otra variante del mismo idioma (`pt-PT` -> `pt-BR`);

@@ -34,6 +34,7 @@ using Clock = std::chrono::steady_clock;
 using Json = nlohmann::json;
 /// The largest save archive a game's Save tab takes (SaveMaxImportBytes in save_transfer.h).
 constexpr std::uint64_t SaveUploadLimit = 1ull << 30;
+constexpr std::uint64_t CheatImportLimit = 1ull << 20;
 
 // Keep short OS polling intervals for cancellation, but tolerate 30s idle LAN retransmits.
 // Windows WSAPoll may not wake on local shutdown, so a 30s kernel timeout is not suitable.
@@ -535,11 +536,14 @@ struct NetworkPortal::Impl {
                 return httplib::Server::HandlerResponse::Handled;
             }
             const bool patch=request.method == "PATCH";
+            const bool cheat_toggle = patch && request.path.find("/cheats/") != std::string::npos;
             std::uint64_t length{};
+            const bool cheat_import = request.method == "POST" && request.path.ends_with("/cheats/import");
             if (request.has_header("Transfer-Encoding") || request.has_header("Content-Encoding") ||
                 (request.has_header("Content-Length") &&
-                 (!Unsigned(request.get_header_value("Content-Length"), length) || length > (patch ? NspUpload::MaxChunk :
-                     request.path == "/api/v1/pair" ? 1024 : 4096)))) {
+                 (!Unsigned(request.get_header_value("Content-Length"), length) || length >
+                     (cheat_import ? CheatImportLimit : cheat_toggle ? 4096 : patch ? NspUpload::MaxChunk :
+                      request.path == "/api/v1/pair" ? 1024 : 4096)))) {
                 response.set_header("Connection", "close");
                 Reply(response, 413, {{"error", "chunk"}});
                 return httplib::Server::HandlerResponse::Handled;
@@ -790,6 +794,13 @@ struct NetworkPortal::Impl {
         });
     }
 
+    static void CheatError(httplib::Response& response, const std::string& error) {
+        const int status = error == "game" || error == "cheat" ? 404 : error == "invalid" ? 422 :
+            error == "limit" ? 413 : error == "busy" || error == "build" || error == "budget" ? 409 :
+            error == "disk" ? 500 : 400;
+        Reply(response, status, {{"error", error}});
+    }
+
     void LibraryRoutes() {
         // Read-only views. Ids are parsed here; the callbacks never see browser text.
         server->Get("/api/v1/library", [this](const auto&, auto& response) {
@@ -823,6 +834,85 @@ struct NetworkPortal::Impl {
                         {"developer", item.developer}});
                 Reply(response, 200, {{"contents", std::move(list)}});
             } catch (...) { Reply(response, 500, {{"error", "library"}}); }
+        });
+        server->Get("/api/v1/library/([0-9a-f]{16})/cheats", [this](const auto& request, auto& response) {
+            std::uint64_t id{};
+            if (!library.cheats || !ParseHex16(request.matches[1].str(), id)) {
+                Reply(response, 503, {{"error", "unavailable"}}); return;
+            }
+            if (!KnownGame(id)) { Reply(response, 404, {{"error", "game"}}); return; }
+            try {
+                const auto catalog = library.cheats(id);
+                if (!catalog) { Reply(response, 409, {{"error", "build"}}); return; }
+                auto cheats = Json::array();
+                for (const auto& cheat : catalog->cheats)
+                    cheats.push_back({{"set", cheat.set}, {"entry", cheat.entry}, {"name", cheat.name},
+                        {"source", cheat.source}, {"words", cheat.words}, {"enabled", cheat.enabled}});
+                Reply(response, 200, {{"used_words", catalog->used_words}, {"word_budget", catalog->word_budget},
+                    {"cheats", std::move(cheats)}});
+            } catch (const std::exception&) {
+                Reply(response, 500, {{"error", "cheats"}});
+            }
+        });
+        server->Post("/api/v1/library/([0-9a-f]{16})/cheats/import", [this](const auto& request, auto& response) {
+            std::uint64_t id{};
+            if (!library.import_cheats || !ParseHex16(request.matches[1].str(), id)) {
+                Reply(response, 503, {{"error", "unavailable"}}); return;
+            }
+            if (!KnownGame(id)) { Reply(response, 404, {{"error", "game"}}); return; }
+            const auto content_type = request.get_header_value("Content-Type");
+            if (!(content_type == "text/plain" || content_type.starts_with("text/plain;")) ||
+                request.body.empty() || request.body.size() > CheatImportLimit) {
+                Reply(response, request.body.size() > CheatImportLimit ? 413 : 400, {{"error", "file"}});
+                return;
+            }
+            std::lock_guard admission_lock{admission};
+            if (!imports_available || RemovalActive() || (system && system->Snapshot().busy) || !BlockUploads()) {
+                Reply(response, 409, {{"error", "busy"}}); return;
+            }
+            struct Restore {
+                Impl& portal;
+                ~Restore() { portal.RestoreUploads(); }
+            } restore{*this};
+            try {
+                const auto result = library.import_cheats(id, request.body);
+                if (!result.error.empty()) { CheatError(response, result.error); return; }
+                Reply(response, 201, {{"imported", result.imported}});
+            } catch (const std::exception&) {
+                Reply(response, 500, {{"error", "disk"}});
+            }
+        });
+        server->Patch("/api/v1/library/([0-9a-f]{16})/cheats/([0-9]+)/([0-9]+)",
+                      [this](const auto& request, auto& response) {
+            std::uint64_t id{};
+            std::uint32_t set{}, entry{};
+            const auto parse_index = [](const std::string& text, std::uint32_t& value) {
+                const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+                return error == std::errc{} && end == text.data() + text.size();
+            };
+            const auto body = Json::parse(request.body, nullptr, false);
+            if (!library.set_cheat || !ParseHex16(request.matches[1].str(), id) ||
+                !parse_index(request.matches[2].str(), set) || !parse_index(request.matches[3].str(), entry) ||
+                request.get_header_value("Content-Type") != "application/json" ||
+                !body.is_object() || !body.contains("enabled") || !body["enabled"].is_boolean()) {
+                Reply(response, 400, {{"error", "cheat"}}); return;
+            }
+            if (!KnownGame(id)) { Reply(response, 404, {{"error", "game"}}); return; }
+            std::lock_guard admission_lock{admission};
+            if (!imports_available || RemovalActive() || (system && system->Snapshot().busy) || !BlockUploads()) {
+                Reply(response, 409, {{"error", "busy"}}); return;
+            }
+            struct Restore {
+                Impl& portal;
+                ~Restore() { portal.RestoreUploads(); }
+            } restore{*this};
+            try {
+                const auto error = library.set_cheat(id, set, entry, body["enabled"].get<bool>());
+                if (!error.empty()) { CheatError(response, error); return; }
+                response.status = 204;
+            } catch (const std::exception&) {
+                Reply(response, 500, {{"error", "cheats"}});
+            }
         });
         // The save as a .zip. Not while it is being replaced or deleted from here: the files move.
         server->Get("/api/v1/library/([0-9a-f]{16})/save", [this](const auto& request, auto& response) {

@@ -138,6 +138,8 @@ button.move.dev:hover:not(:disabled){color:var(--cyan);border-color:rgba(46,181,
 button.link{height:auto;padding:0;border:0;background:none;color:var(--cyan);text-decoration:underline;font-weight:500}button.link:hover:not(:disabled){background:none}
 #save-help{margin:0 0 20px;padding:14px 16px;border-radius:12px;background:var(--row);border:1px solid var(--line)}#save-help.flash{border-color:var(--cyan)}
 #save-help pre{margin:0 0 10px;font:13px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto;color:var(--text)}#save-help p{font-size:13px;margin-top:6px}
+#cheat-pane{margin-top:8px}#cheat-note{margin:0 0 16px;color:var(--cyan)}#cheat-budget{margin:0 0 12px;font-variant-numeric:tabular-nums}
+#cheat-upload{margin-top:20px}#cheat-file{accept:".txt"}
 footer{display:flex;align-items:center;justify-content:center;gap:8px;padding:24px 16px 32px;font-size:13px;color:var(--muted)}footer .ico{width:16px;height:16px}
 body.updating .tabs{visibility:hidden}body.updating #view-content,body.updating #view-amiibo,body.updating #view-system{display:none!important}
 #view-update{display:none;max-width:760px;margin:0 auto}body.updating #view-update{display:block}
@@ -171,7 +173,7 @@ a.pill#nx-open{color:var(--canvas);background:var(--text);border-color:transpare
 @media(max-width:420px){.brand img{width:36px;height:36px}.word{font-size:16px;letter-spacing:.3em}.caps,.link span{display:none}.link{padding:0 11px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<body><header class="bar"><div class="brand"><img src="/logo.png" alt="Jadyx" width="44" height="44"><span class="word">JADYX</span><span class="caps">Portal</span></div>
+<body><header class="bar"><div class="brand"><img src="/logo.png" alt="Jadyx" width="44" height="44"><span class="word">JADYX</span><span class="caps" id="portal-cap">Portal</span></div>
 <nav class="tabs" role="tablist"><button id="tab-games" role="tab" aria-selected="true">Games</button><button id="tab-amiibo" role="tab" aria-selected="false" hidden>Amiibo</button><button id="tab-nextendo" role="tab" aria-selected="false" hidden>Nextendo</button><button id="tab-system" role="tab" aria-selected="false">System</button></nav>
 <span class="link" role="status"><i></i><span class="status-off" id="status-off">Not connected</span><span class="status-on" id="status-on">Connected</span></span></header>
 <div class="shell"><p id="message" role="alert"></p>
@@ -212,7 +214,7 @@ a.pill#nx-open{color:var(--canvas);background:var(--text);border-color:transpare
 <div id="game" hidden><button class="back" id="game-back">← Library</button>
 <div class="hero"><div class="art" id="game-art"></div><div><h2 id="game-name"></h2><p id="game-meta"></p></div><button class="danger" id="game-remove">Delete game</button></div>
 <p id="game-warning"></p>
-<nav class="seg" role="tablist"><button id="kind-update" role="tab" aria-selected="true">Updates</button><button id="kind-dlc" role="tab" aria-selected="false">DLC</button><button id="kind-save" role="tab" aria-selected="false">Save</button></nav>
+<nav class="seg" role="tablist"><button id="kind-update" role="tab" aria-selected="true">Updates</button><button id="kind-dlc" role="tab" aria-selected="false">DLC</button><button id="kind-save" role="tab" aria-selected="false">Save</button><button id="kind-cheats" role="tab" aria-selected="false">Cheats</button></nav>
 <ul class="items" id="items"></ul>
 <nav class="seg" id="content-where" role="tablist" hidden><button id="content-where-internal" role="tab" aria-selected="true"><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg><span id="content-where-internal-label">Internal storage</span></button><button id="content-where-developer" role="tab" aria-selected="false"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M5 13 7.5 5h9L19 13M7 16.5h.01"/></svg><span id="content-where-developer-label">Dev storage (D:)</span></button></nav>
 <p id="content-where-hint" hidden></p>
@@ -226,7 +228,12 @@ a.pill#nx-open{color:var(--canvas);background:var(--text);border-color:transpare
 <div id="save-help" hidden><pre id="save-tree"></pre><p id="save-pc"></p><p id="save-rules"></p></div></div>
 <div class="actions"><button id="content-send" class="primary">Upload and install</button><button id="content-pause">Pause</button><button class="danger" id="content-discard">Discard partial file</button></div>
 <div class="panel" id="content-panel" hidden><div class="panel-top"><p id="content-job" role="status" aria-live="polite"></p><span class="pct" id="content-percent"></span></div>
-<progress id="content-progress" max="1" value="0"></progress><div class="stats"><p id="content-rate"></p><p id="content-eta"></p></div></div></div></section>
+<progress id="content-progress" max="1" value="0"></progress><div class="stats"><p id="content-rate"></p><p id="content-eta"></p></div></div>
+<div id="cheat-pane" hidden><p id="cheat-note" role="status" aria-live="polite"></p><p id="cheat-budget"></p>
+<p id="cheat-intro"></p><ul class="items" id="cheat-items"></ul>
+<label class="drop" id="cheat-upload"><input id="cheat-file" type="file" accept=".txt"><svg class="ico" viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+<strong id="cheat-pick"></strong><span id="cheat-picked" class="picked"></span></label>
+<div class="actions"><button id="cheat-send" class="primary"></button></div></div></div></section>
 <div class="store"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M5 13 7.5 5h9L19 13M7 16.5h.01"/></svg><span id="space"></span></div></div>
 <div class="view" id="view-amiibo" hidden><nav class="seg" role="tablist"><button id="amiibo-tab-list" role="tab" aria-selected="true"></button><button id="amiibo-tab-add" role="tab" aria-selected="false"></button><button id="amiibo-tab-key" role="tab" aria-selected="false"></button></nav>
 <section id="amiibo" class="card"><p id="amiibo-note" role="status" aria-live="polite"></p>
@@ -276,7 +283,7 @@ a.pill#nx-open{color:var(--canvas);background:var(--text);border-color:transpare
 <footer><svg class="ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg><span id="privacy">Local network · HTTP connection without encryption.</span></footer>
 <script>
 'use strict';
-const $=id=>document.getElementById(id),lang=navigator.language.toLowerCase(),es=lang.startsWith('es'),pt=lang.startsWith('pt');
+const $=id=>document.getElementById(id),lang=navigator.language.toLowerCase(),es=lang.startsWith('es'),pt=lang.startsWith('pt'),zh=lang.startsWith('zh');
 const words=pt?{
  title:'Conecte-se ao seu console',intro:'Digite o código temporário que o Jadyx mostra. Mantenha o app aberto na biblioteca.',label:'Código de conexão',connect:'Conectar',
  uploadtitle:'Importar jogos',uploadintro:'Somente jogos base. Escolha onde o console os guarda.','where-internal':'Armazenamento interno','where-developer':'Armazenamento dev (D:)',fileslabel:'Selecionar arquivos NSP, NSZ, XCI, XCZ, NCA ou NRO',
@@ -317,13 +324,33 @@ const words=pt?{
  interrupted:'Transfer interrupted. You can resume from confirmed progress.',partial:'An upload is pending. Resume or discard it.',
  recovery:'Cannot recover the partial file. Discard it before starting another.',unavailable:'Import is currently unavailable.',destination:'Dev storage (D:) is not available. Choose internal storage.',
  attempts:'Too many attempts. Wait one minute.',version:'Incompatible upload version. Reload this page.',idle:'Ready to import.'};
-if(es||pt){document.documentElement.lang=pt?'pt-BR':'es';for(const id of ['title','intro','label','connect','uploadtitle','uploadintro','fileslabel','namelabel','send','rename','pause','discard','privacy',
+if(zh)Object.assign(words,{
+ title:'连接到主机',intro:'输入 Jadyx 显示的临时连接码。请让应用保持在游戏库界面。',label:'连接码',connect:'连接',
+ uploadtitle:'导入游戏',uploadintro:'仅支持基础游戏。请选择主机上的保存位置。','where-internal':'内部存储','where-developer':'开发者存储（D:）',
+ fileslabel:'选择 NSP、NSZ、XCI、XCZ、NCA 或 NRO 文件',namelabel:'目标文件名（单个文件）',send:'上传 / 继续',rename:'重命名待处理文件',pause:'暂停',discard:'删除未完成文件',
+ kicker:'本地网络门户','status-off':'未连接','status-on':'已连接','code-hint':'4 位数字 · 每次打开门户时都会更换','files-drop':'或将文件拖到此处',
+ privacy:'本地网络 · HTTP 连接未加密。',ok:'连接成功。',bad:'连接码错误或已过期。请在 Jadyx 中重新生成。',
+ lost:'连接已关闭。请从 Jadyx 重新连接；已确认的进度会保留。',free:'剩余空间',confirmed:'已确认',speed:'速度',eta:'剩余时间',queue:'队列中',
+ choose:'选择一个或多个 NSP、NSZ、XCI、XCZ、NCA 或 NRO 文件。',files:'个文件',
+ same:'另一个文件正在等待处理。请选择同一文件以继续，或删除未完成的传输。',
+ receiving:'正在接收',paused:'已暂停。请选择同一文件以继续。',ready:'等待验证',validating:'正在验证文件',publishing:'正在添加到游戏库',complete:'已添加到游戏库',
+ busy:'请等待 Jadyx 中的操作完成。',exists:'目标位置已存在同名文件。请更改目标名称后重试。',space:'剩余空间不足。',
+ file:'文件名或文件无效。请选择 NSP、NSZ、XCI、XCZ、NCA 或 NRO 文件。',base:'仅支持基础游戏；不支持更新、DLC 或混合安装包。',
+ nsp:'文件结构无效。',solid:'不支持采用固实压缩的 NSZ/XCZ 文件，请使用分块压缩文件。',incomplete:'文件不完整。',
+ keys:'无法读取元数据。请检查主机密钥和文件。',disk:'无法写入或发布文件。',
+ interrupted:'传输已中断。可以从已确认的进度继续。',partial:'有待处理的传输，请继续或删除。',
+ recovery:'无法恢复未完成文件。请先删除，再开始新的传输。',unavailable:'当前无法导入。',destination:'开发者存储（D:）不可用，请选择内部存储。',
+ attempts:'尝试次数过多，请等待一分钟。',version:'传输版本不兼容，请重新加载页面。',idle:'可以开始导入。'
+});
+if(es||pt||zh){document.documentElement.lang=pt?'pt-BR':zh?'zh-CN':'es';for(const id of ['title','intro','label','connect','uploadtitle','uploadintro','fileslabel','namelabel','send','rename','pause','discard','privacy',
  'kicker','status-off','status-on','code-hint','files-drop','where-internal','where-developer'])$(id).textContent=words[id];}
 const labels=pt?{'tab-games':'Jogos','tab-system':'Sistema','cat-keys':'Chaves'}
 :es?{'tab-games':'Juegos','tab-system':'Sistema','cat-keys':'Claves'}:{};
 const nav=pt?{add:'Adicionar jogos',uploading:'Envio em andamento'}:es?{add:'Añadir juegos',uploading:'Subida en curso'}:{add:'Add games',uploading:'Upload in progress'};
+if(zh){$('portal-cap').textContent='本地门户';Object.assign(labels,{'tab-games':'游戏','tab-amiibo':'Amiibo','tab-nextendo':'Nextendo','tab-system':'系统',
+ 'cat-keys':'密钥','cat-firmware':'固件','cat-logs':'日志'});Object.assign(nav,{add:'添加游戏',uploading:'正在上传'});}
 for(const [id,text]of Object.entries(labels))$(id).textContent=text;
-if(es||pt)document.title='Portal Jadyx';
+if(es||pt||zh)document.title=zh?'Jadyx 网络门户':'Portal Jadyx';
 // The header's tabs, one view each; one is shown.
 const tabs=[['tab-games','view-content'],['tab-amiibo','view-amiibo'],['tab-nextendo','view-nextendo'],['tab-system','view-system']];
 function choose(group,chosen){for(const [button,view]of group){$(button).ariaSelected=String(button===chosen);$(view).hidden=button!==chosen;}}
@@ -605,9 +632,54 @@ const libraryWords=pt?{
  missing:'The copy is no longer on the console (Dev storage is erased when its size changes). Delete it and upload it again.',
  where_internal:'Internal storage',where_developer:'Dev storage (D:)',
  where_internal_hint:'Kept in the app\'s space · <b>{free}</b> free.',where_developer_hint:'Kept on D: · <b>{free}</b> free. It is erased if you change the Dev storage size.'};
+if(zh)Object.assign(libraryWords,{
+ title:'游戏库',intro:'打开游戏以管理更新、DLC 和存档，或删除游戏。',empty:'暂无游戏。',back:'← 游戏库',
+ update:'更新',dlc:'DLC',none_update:'未安装更新。',none_dlc:'未安装 DLC。',pick_update:'选择更新 NSP、NSZ、XCI 或 XCZ 文件',pick_dlc:'选择 DLC NSP、NSZ、XCI 或 XCZ 文件',
+ send:'上传并安装',remove_game:'删除游戏',remove:'删除',confirm:'再次点击以确认',external_item:'外部文件夹',
+ warning:'删除游戏也会从此主机删除其存档、更新和 DLC。Mod 和金手指会保留。此操作无法撤销。',
+ external:'此游戏位于外部文件夹中；Jadyx 不会删除其中的文件。',removing:'正在删除…',removed_game:'游戏已删除。',removed:'内容已删除。',
+ ready:'等待安装',validating:'正在安装',complete:'已安装',idle:'选择要安装的文件。',failed:'无法完成操作。',
+ game:'游戏已不在游戏库中，或无法删除。',content:'无法删除该内容。',saves:'游戏已删除，但部分存档无法删除。',
+ wrong_game:'该安装包属于其他游戏。',kind:'安装包类型与所选类型（更新或 DLC）不符。',conflict:'已安装与此内容冲突的版本。',
+ hash:'安装包已损坏。',requirements:'该安装包需要更新版本的游戏或固件。',unsupported:'不支持该安装包。',invalid:'安装包无效。',metadata:'请重新加载页面后重试。',
+ loc_internal:'内部存储',loc_developer:'开发者存储（D:）',to_developer:'移至 D:',to_internal:'移至内部存储',
+ move_dev_title:'将内容复制到开发者存储（D:）以释放内部空间。更改该存储容量时，其中内容会被清除。',
+ move_internal_title:'将内容复制回应用的内部存储。',moving:'正在移动…',moving_to_developer:'正在移至 D:',moving_to_internal:'正在移至内部存储',
+ moved_developer:'已移至开发者存储（D:）。',moved_internal:'已移至内部存储。',
+ unlink:'从列表移除',unlink_title:'从 Jadyx 列表移除；不会删除外部文件夹中的文件。',unlinked:'已从列表移除；文件仍保留在外部文件夹中。',
+ no_room:'空间不足',no_room_title:'目标位置还需要 {need} 可用空间。',
+ copy_internal:'复制到内部存储',copy_developer:'复制到 D:',copy_internal_title:'在应用内部存储中创建副本，不会修改外部文件夹中的文件。',
+ copy_dev_title:'在开发者存储（D:）中创建副本，不会修改外部文件夹中的文件。更改该存储容量时副本会被清除。',
+ copying_to_internal:'正在复制到内部存储',copying_to_developer:'正在复制到 D:',copied_internal:'已复制到内部存储。',copied_developer:'已复制到开发者存储（D:）。',
+ move_failed:'移动失败；内容仍保留在原位置。',destination:'开发者存储（D:）不可用。请在 Dev Home → 管理开发者存储 中进行设置。',
+ missing:'副本已不在主机上（更改开发者存储容量会清除其内容）。请删除该副本并重新上传。',
+ where_internal:'内部存储',where_developer:'开发者存储（D:）',
+ where_internal_hint:'保存在应用空间 · 剩余 <b>{free}</b>。',where_developer_hint:'保存在 D: · 剩余 <b>{free}</b>。更改开发者存储容量时会被清除。'
+});
+Object.assign(libraryWords,{
+ cheats_tab:zh?'金手指':pt?'Códigos':es?'Trucos':'Cheats',
+ cheat_intro:zh?'上传 Atmosphère 格式的 .txt 文件。新导入的金手指默认关闭；更改将在下次启动游戏时生效。'
+  :pt?'Envie um arquivo Atmosphère .txt. Os novos códigos começam desativados; as alterações valem na próxima vez que iniciar o jogo.'
+  :es?'Sube un archivo Atmosphère .txt. Los trucos nuevos empiezan desactivados; los cambios se aplican la próxima vez que inicies el juego.'
+  :'Upload an Atmosphère .txt file. New cheats start disabled; changes take effect the next time you start the game.',
+ cheat_pick:zh?'选择 Atmosphère 金手指文件（.txt）':pt?'Selecionar arquivo Atmosphère (.txt)':es?'Elegir archivo Atmosphère (.txt)':'Choose an Atmosphère file (.txt)',
+ cheat_send:zh?'导入文件':pt?'Importar arquivo':es?'Importar archivo':'Import file',
+ cheat_empty:zh?'此游戏没有可用的金手指。':pt?'Nenhum código encontrado para este jogo.':es?'No se encontraron trucos para este juego.':'No cheats found for this game.',
+ cheat_budget:zh?'金手指内存预算：{used} / {budget} 字':pt?'Limite de memória: {used} / {budget} palavras':es?'Presupuesto de memoria: {used} / {budget} palabras':'Cheat memory budget: {used} / {budget} words',
+ cheat_words:zh?'{words} 字':pt?'{words} palavras':es?'{words} palabras':'{words} words',
+ cheat_imported:zh?'已导入 {count} 条金手指，均为关闭状态。':pt?'Importados {count} códigos, todos desativados.':es?'Se importaron {count} trucos, todos desactivados.':'Imported {count} cheats, all disabled.',
+ cheat_file:zh?'请选择不超过 1 MiB 的 .txt 文件。':pt?'Selecione um .txt de até 1 MiB.':es?'Elige un archivo .txt de hasta 1 MiB.':'Choose a .txt file no larger than 1 MiB.',
+ cheat_build:zh?'此游戏没有当前 Build ID。':pt?'Este jogo não tem Build ID atual.':es?'Este juego no tiene un Build ID actual.':'This game has no current Build ID.',
+ cheat_invalid:zh?'文件中没有有效的 Atmosphère 金手指。':pt?'O arquivo não contém códigos Atmosphère válidos.':es?'El archivo no contiene trucos Atmosphère válidos.':'The file contains no valid Atmosphère cheats.',
+ cheat_budget_error:zh?'将超出金手指内存上限。':pt?'O limite de memória de códigos seria excedido.':es?'Se superaría el límite de memoria para trucos.':'The cheat memory limit would be exceeded.',
+ cheat_busy:zh?'其他存储操作正在进行，暂时无法更改金手指。':pt?'Não é possível alterar códigos durante outra operação de armazenamento.':es?'No se pueden cambiar trucos durante otra operación de almacenamiento.':'Cheats cannot be changed during another storage operation.',
+ cheat_not_found:zh?'该金手指已不存在，请刷新列表。':pt?'Este código não existe mais. Atualize a lista.':es?'Este truco ya no existe. Actualiza la lista.':'This cheat no longer exists. Refresh the list.',
+ cheat_error:zh?'无法读取或保存金手指。':pt?'Não foi possível carregar ou salvar os códigos.':es?'No se pudieron cargar o guardar los trucos.':'The cheats could not be loaded or saved.'
+});
 for(const [id,key]of [['library-title','title'],['library-intro','intro'],['library-empty','empty'],['game-back','back'],['upload-back','back'],['game-warning','warning'],
- ['kind-update','update'],['kind-dlc','dlc'],['content-send','send'],['content-pick','pick_update'],
+ ['kind-update','update'],['kind-dlc','dlc'],['kind-cheats','cheats_tab'],['content-send','send'],['content-pick','pick_update'],
  ['content-where-internal-label','where_internal'],['content-where-developer-label','where_developer']])$(id).textContent=libraryWords[key];
+for(const [id,key]of [['cheat-intro','cheat_intro'],['cheat-pick','cheat_pick'],['cheat-send','cheat_send']])$(id).textContent=libraryWords[key];
 for(const [id,key]of [['content-drop','files-drop'],['content-pause','pause'],['content-discard','discard']])if(words[key])$(id).textContent=words[key];
 const libraryReason=error=>libraryWords[error.message]||words[error.message]||libraryWords.failed;
 // A game's save: downloaded as a .zip, loaded from an archive the player made anywhere. The file
@@ -669,6 +741,25 @@ const saveWords=pt?{
  space:'There is not enough free space on the console.',profile:'There is no user in Jadyx. Open a game once and try again.',
  disk:'The save could not be written; the previous one was kept.',export_disk:'The save could not be read on the console.',
  no_save:'This game has no save on this console yet.',failed:'The save could not be loaded; the previous one was kept.'};
+if(zh)Object.assign(saveWords,{
+ tab:'存档',intro:'将此游戏的存档下载为 .zip，或上传在本机、其他主机或电脑上制作的存档。',download:'下载存档',downloaded:'存档已下载。',
+ pick:'选择存档（.zip、.7z 或 .rar）',drop:'或将文件拖到此处',send:'载入存档',choose:'请选择存档文件。',
+ warning:'载入将替换此游戏当前的存档。主机会保留当前存档的备份。',loaded:'存档已载入。如有旧存档，主机已将其保留为备份。',
+ help:'存档文件应是什么格式？',direct:'✔ 直接包含存档文件',inside:'✔ 或包含在游戏文件夹中',archive_name:'存档.zip',file1:'存档文件',more:'文件夹/…',
+ pc:'在电脑上（Eden 或 yuzu）：右键点击游戏 → 打开存档位置，然后压缩其中的内容（也可压缩整个文件夹）。Ryujinx 的 …/bis/user/save/<编号>/0 文件夹也可使用。',
+ rules:'✘ 不要加密 · ✘ 不要包含游戏或更新（.nsp/.xci/.nsz/.xcz）· ✘ 不要包含其他游戏的存档 · 最大 1 GiB。',
+ save_file:'请选择包含存档的 .zip、.7z 或 .rar 文件。',save_limit:'文件过大，不能作为存档使用（最多 1 GiB、8192 个文件）。',
+ not_archive:'文件不是有效的压缩包（是否只是将其他文件改名为 .zip？）。',file_empty:'文件为空。',
+ archive:'压缩包已损坏或不完整，请重新创建。',encrypted:'压缩包设有密码，请创建不带密码的压缩包。',
+ empty:'压缩包中没有存档文件。',archive_unsafe:'压缩包包含不允许的路径，将不会使用：「{detail}」。',
+ bad_name:'部分文件名不受主机支持：「{detail}」。请重命名这些文件。',not_save:'这看起来是游戏或更新，而不是存档：「{detail}」。',
+ wrong_game:'此存档属于其他游戏。检测到：{detail}。预期为 {game}/ 文件夹或直接包含存档文件。',
+ save_folder:'存档位于文件夹「{detail}」中，无法确定该文件夹是否属于存档。请只压缩文件夹内的内容。如果该文件夹确实属于游戏，请先进入游戏保存一次，再重新载入。',
+ save_unknown:'文件夹「{detail}」与此游戏的存档无关。它可能已损坏或属于其他游戏，因此未载入。请打开并检查。',
+ space:'主机可用空间不足。',profile:'Jadyx 中没有用户。请先打开一次游戏，然后重试。',
+ disk:'无法写入存档；原存档已保留。',export_disk:'无法读取主机上的存档。',
+ no_save:'此游戏在这台主机上尚无存档。',failed:'无法载入存档；原存档已保留。'
+});
 // The errors the guide answers: what the archive holds, not how it travelled.
 const saveStructural=['empty','not_save','wrong_game','archive_unsafe','bad_name','not_archive','save_file','save_folder','save_unknown'];
 for(const [id,key]of [['kind-save','tab'],['save-intro','intro'],['save-download','download'],['save-pick','pick'],['save-drop','drop'],['save-send','send'],
@@ -704,7 +795,7 @@ async function checkSave(file){
  const seven=b[0]===0x37&&b[1]===0x7A&&b[2]===0xBC&&b[3]===0xAF&&b[4]===0x27&&b[5]===0x1C;
  return zip||rar||seven?'':'not_archive';
 }
-let games=[],revision=-1,libraryAt=0,gameId='',kind='update',contents=null,armed='',armedTimer=0,removalSerial=0,lastContent='',contentWhere='internal';
+let games=[],revision=-1,libraryAt=0,gameId='',kind='update',contents=null,cheatCatalog=null,cheatLoading=false,cheatRunning=false,cheatNote='',armed='',armedTimer=0,removalSerial=0,lastContent='',contentWhere='internal';
 const covers=new Map(),gone=new Set();
 const contentTarget=()=>({key:'content',base:'/api/v1/content/uploads',tag:kind+':'+gameId,metadata:kind==='save'?{kind,application:gameId}:{kind,application:gameId,destination:contentWhere},rate:'content-rate',eta:'content-eta'});
 function node(tag,className,text){const n=document.createElement(tag);if(className)n.className=className;if(text)n.textContent=text;return n;}
@@ -746,18 +837,20 @@ async function loadContents(){
 function openGame(id,fresh){
  const game=games.find(g=>g.id===id);
  if(!game||gone.has(id)){gameId='';render();return;}
- if(fresh){gameId=id;contents=null;armed='';chooseKind('update');$('library-note').textContent='';$('content-files').value='';$('content-picked').textContent='';
+ if(fresh){gameId=id;contents=null;cheatCatalog=null;cheatNote='';armed='';chooseKind('update');$('library-note').textContent='';$('content-files').value='';$('content-picked').textContent='';
   $('save-file').value='';$('save-picked').textContent='';clearSaveError();showSaveHelp(false);}
  $('game-name').textContent=game.name;$('game-meta').textContent=[game.developer,game.version].filter(Boolean).join(' · ');
  showCover($('game-art'),id);loadContents();render();
 }
 function chooseKind(next){
- kind=next;armed='';const save=kind==='save';
- for(const k of ['update','dlc','save'])$('kind-'+k).ariaSelected=String(k===kind);
- $('items').hidden=save;$('content-zone').hidden=save;$('content-send').hidden=save;$('save-pane').hidden=!save;
- if(save)$('content-where').hidden=$('content-where-hint').hidden=true;
- if(!save)$('content-pick').textContent=libraryWords['pick_'+kind];else saveTree();
- renderItems();
+ kind=next;armed='';const save=kind==='save',cheats=kind==='cheats';
+ for(const k of ['update','dlc','save','cheats'])$('kind-'+k).ariaSelected=String(k===kind);
+ $('items').hidden=save||cheats;$('content-zone').hidden=save||cheats;$('content-send').hidden=save||cheats;
+ $('save-pane').hidden=!save;$('cheat-pane').hidden=!cheats;
+ if(save||cheats)$('content-where').hidden=$('content-where-hint').hidden=true;
+ if(!save&&!cheats)$('content-pick').textContent=libraryWords['pick_'+kind];else if(save)saveTree();
+ if(cheats)loadCheats();
+ renderItems();renderCheats();
 }
 // Nothing deletes or installs while another storage job runs; the server refuses it as well.
 function libraryBusy(){
@@ -807,7 +900,7 @@ async function move(item,to){
  renderItems();
 }
 function renderItems(){
- if(!gameId||kind==='save')return;
+ if(!gameId||kind==='save'||kind==='cheats')return;
  const list=(contents||[]).filter(c=>c.kind===kind),busy=libraryBusy(),dev=!!(state.content||{}).developer_available;
  $('items').replaceChildren(...(list.length?list.map(item=>{
   const row=node('li'),text=node('span'),meta=node('div','meta');
@@ -838,6 +931,58 @@ function renderItems(){
  }):[node('li','empty',contents?libraryWords['none_'+kind]:'…')]));
  renderMove();
 }
+function cheatReason(error){
+ const messages={build:'cheat_build',invalid:'cheat_invalid',budget:'cheat_budget_error',busy:'cheat_busy',
+  game:'game',cheat:'cheat_not_found',disk:'cheat_error',cheats:'cheat_error',unavailable:'cheat_error',file:'cheat_file',limit:'cheat_file'};
+ return libraryWords[messages[error.message]||'cheat_error'];
+}
+async function loadCheats(){
+ const id=gameId;if(!id)return;
+ cheatLoading=true;renderCheats();
+ try{
+  const data=await(await api('/api/v1/library/'+id+'/cheats')).json();
+  if(id===gameId){cheatCatalog=data;cheatNote='';}
+ }catch(error){if(id===gameId){cheatCatalog=null;cheatNote=cheatReason(error);}}
+ finally{cheatLoading=false;renderCheats();}
+}
+function renderCheats(){
+ $('cheat-note').textContent=cheatNote;
+ const catalog=cheatCatalog,disabled=cheatLoading||cheatRunning||libraryBusy();
+ $('cheat-budget').textContent=catalog?libraryWords.cheat_budget.replace('{used}',catalog.used_words).replace('{budget}',catalog.word_budget):'';
+ const items=catalog?.cheats||[];
+ $('cheat-items').replaceChildren(...(items.length?items.map(item=>{
+  const row=node('li'),toggle=node('input'),text=node('span');
+  toggle.type='checkbox';toggle.checked=item.enabled;toggle.disabled=disabled;
+  toggle.setAttribute('aria-label',item.name);
+  toggle.addEventListener('change',()=>setCheat(item,toggle.checked));
+  text.append(node('b','',item.name),node('small','',item.source+' · '+libraryWords.cheat_words.replace('{words}',item.words)));
+  row.append(toggle,text);return row;
+ }):catalog?[node('li','empty',libraryWords.cheat_empty)]:[]));
+ $('cheat-file').disabled=disabled;$('cheat-send').disabled=disabled||!$('cheat-file').files?.length;
+ $('cheat-picked').textContent=$('cheat-file').files?.[0]?.name||'';
+}
+async function setCheat(item,enabled){
+ if(cheatRunning||libraryBusy())return;
+ cheatRunning=true;cheatNote='';renderCheats();
+ try{
+  await api('/api/v1/library/'+gameId+'/cheats/'+item.set+'/'+item.entry,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled})});
+  await loadCheats();
+ }catch(error){cheatNote=cheatReason(error);}
+ finally{cheatRunning=false;renderCheats();}
+}
+$('cheat-file').addEventListener('change',renderCheats);
+$('cheat-send').addEventListener('click',async()=>{
+ if(cheatRunning||libraryBusy())return;
+ const file=$('cheat-file').files?.[0];
+ if(!file||!file.name.toLowerCase().endsWith('.txt')||file.size===0||file.size>1048576){cheatNote=libraryWords.cheat_file;renderCheats();return;}
+ cheatRunning=true;cheatNote='';renderCheats();
+ try{
+  const response=await api('/api/v1/library/'+gameId+'/cheats/import',{method:'POST',headers:{'Content-Type':'text/plain'},body:file});
+  const result=await response.json();$('cheat-file').value='';
+  await loadCheats();cheatNote=libraryWords.cheat_imported.replace('{count}',result.imported);
+ }catch(error){cheatNote=cheatReason(error);}
+ finally{cheatRunning=false;renderCheats();}
+});
 // The bytes copied so far, reported by the console like an install.
 function renderMove(){
  const bar=$('move-bar');if(!bar)return;
@@ -859,11 +1004,11 @@ function renderLibrary(){
  const moveKey=(r.phase==='pending'||r.phase==='running')&&r.destination?r.content:'';
  // Free space changes as files arrive: redraw when a copy starts or stops fitting.
  const room=(contents||[]).map(i=>(missingRoom(i,'internal')?1:0)+''+(missingRoom(i,'developer')?1:0)).join();
- if(busy!==lastBusy||moveKey!==lastMove||room!==lastRoom){lastBusy=busy;lastMove=moveKey;lastRoom=room;renderItems();}else renderMove();
+ if(busy!==lastBusy||moveKey!==lastMove||room!==lastRoom){lastBusy=busy;lastMove=moveKey;lastRoom=room;renderItems();renderCheats();}else renderMove();
  // Updates and DLC choose their storage like games; a pending file keeps the one it started with.
  const pendingContent=!!content.id&&content.phase!=='complete'&&(content.tag||'')!=='save:'+gameId,dev=!!content.developer_available;
  if(pendingContent)contentWhere=content.destination==='developer'?'developer':'internal';else if(!dev)contentWhere='internal';
- const showWhere=kind!=='save'&&(dev||contentWhere==='developer');
+ const showWhere=kind!=='save'&&kind!=='cheats'&&(dev||contentWhere==='developer');
  $('content-where').hidden=$('content-where-hint').hidden=!showWhere;
  for(const id of ['internal','developer']){const b=$('content-where-'+id);b.ariaSelected=String(contentWhere===id);b.disabled=contentRunning||pendingContent;}
  const free=((contentWhere==='developer'?content.developer_free_bytes:content.free_bytes)||0)/1073741824;
@@ -934,6 +1079,20 @@ const amiiboWords=pt?{
  none:'No amiibo yet.',uploaded:'Uploaded',replace:'Replace',choose:'Choose one or more .bin files.',choose_key:'Choose the key_retail.bin file.',
  name:'Invalid file name.',not_amiibo:'Not an amiibo: it must be a 532, 540 or 572 byte .bin file.',exists:'Already on the console. Replacing it erases what games saved on it.',not_key:'Not a valid key_retail.bin.',disk:'Could not write on the console.',missing:'That file is no longer on the console.',unavailable:'Amiibo are not available right now.'
 };
+if(zh)Object.assign(amiiboWords,{
+ 'amiibo-tab-list':'我的 Amiibo','amiibo-tab-add':'添加','amiibo-tab-key':'密钥','amiibo-list-title':'Amiibo 列表',
+ 'amiibo-intro':'游戏提示使用 Amiibo 时，打开游戏内菜单并选择一个。','amiibo-add-title':'添加 Amiibo',
+ 'amiibo-add-help':'选择 .bin 文件，可一次上传多个文件。','amiibo-pick':'选择 .bin 文件','amiibo-drop':'或将文件拖到此处','amiibo-send':'上传',
+ search:'搜索 Amiibo',sort_up:'A–Z',sort_down:'Z–A',sort_label:'更改排序方式',
+ count:n=>n+' 个 Amiibo',count_of:(n,total)=>n+' / '+total,no_match:'没有符合搜索条件的 Amiibo。',
+ 'amiibo-key-title':'Amiibo 密钥（可选）','amiibo-key-help':'key_retail.bin 可让游戏将数据保存到 Amiibo。密钥保存在主机上，无法从此处下载。',
+ 'amiibo-key-pick':'选择 key_retail.bin',key_on:'已安装密钥：游戏可以将数据保存到 Amiibo。',
+ key_off:'未安装密钥：Amiibo 只能读取。',key_send:'上传密钥',key_replace:'替换密钥',key_saved:'密钥已安装。',key_removed:'密钥已移除。',
+ none:'暂无 Amiibo。',uploaded:'已上传',replace:'替换',choose:'请选择一个或多个 .bin 文件。',choose_key:'请选择 key_retail.bin 文件。',
+ name:'文件名无效。',not_amiibo:'不是有效的 Amiibo：.bin 文件大小必须为 532、540 或 572 字节。',
+ exists:'主机上已存在该文件。替换它会删除游戏保存到其中的数据。',not_key:'key_retail.bin 无效。',
+ disk:'无法写入主机。',missing:'该文件已不在主机上。',unavailable:'Amiibo 功能目前不可用。'
+});
 for(const id of ['amiibo-tab-list','amiibo-tab-add','amiibo-tab-key','amiibo-intro','amiibo-add-title','amiibo-add-help','amiibo-pick','amiibo-drop','amiibo-send','amiibo-list-title','amiibo-key-title','amiibo-key-help','amiibo-key-pick'])$(id).textContent=amiiboWords[id];
 $('amiibo-search').placeholder=$('amiibo-search').ariaLabel=amiiboWords.search;$('amiibo-sort').title=$('amiibo-sort').ariaLabel=amiiboWords.sort_label;
 let amiiboFiles=null,amiiboKey=false,amiiboResults=[],amiiboSending=false,amiiboDescending=false;
@@ -1057,6 +1216,18 @@ const nxWords=pt?{
  denied:'You did not accept Jadyx, so the console stays signed out.',refused:'Nextendo refused the sign-in. Try again from the console.',
  done:'Done. Look at the console: it signs in by itself.',unavailable:'Sign-in is not available right now.'
 };
+if(zh)Object.assign(nxWords,{
+ 'nx-title':'登录 Nextendo','nx-intro':'主机正在等待登录。请在此设备（手机或电脑）上完成以下三个步骤。',
+ 'nx-s1':'登录并接受','nx-s1b':'Nextendo 页面会在新标签页中打开。请在该页面登录并接受 Jadyx。Jadyx 不会获取你的密码。',
+ 'nx-open-label':'打开 Nextendo','nx-s2':'复制地址',
+ 'nx-s2b':'随后该标签页会显示错误页面，这是正常现象。请复制地址栏中的完整网址；它以 http://127.0.0.1/callback 开头。',
+ 'nx-s3':'在此粘贴','nx-label':'该页面的网址','nx-send':'完成登录',
+ empty:'请先粘贴网址。',address:'这不是该页面的网址。请复制从 http:// 开始的完整网址。',
+ state:'该网址来自之前的登录尝试。请从第 1 步重新打开 Nextendo。',
+ none:'主机已不再等待登录。请在主机上重新选择“登录”。',
+ denied:'你未接受 Jadyx，因此主机仍处于未登录状态。',refused:'Nextendo 拒绝了登录。请从主机重新尝试。',
+ done:'完成。请查看主机，登录会自动完成。',unavailable:'登录功能目前不可用。'
+});
 for(const id of ['nx-title','nx-intro','nx-s1','nx-s1b','nx-open-label','nx-s2','nx-s2b','nx-s3','nx-label','nx-send'])$(id).textContent=nxWords[id];
 let nxUrl='',nxWaiting=false,nxDone=false,nxSending=false,nxOpened=false;
 function nxNote(text,problem){$('nx-note').textContent=text;$('nx-note').className=problem?'keep':'';}
@@ -1096,6 +1267,7 @@ $('nx-send').addEventListener('click',async()=>{
 $('game-back').addEventListener('click',()=>{gameId='';armed='';render();});
 $('kind-update').addEventListener('click',()=>chooseKind('update'));$('kind-dlc').addEventListener('click',()=>chooseKind('dlc'));
 $('kind-save').addEventListener('click',()=>chooseKind('save'));
+$('kind-cheats').addEventListener('click',()=>chooseKind('cheats'));
 $('save-help-toggle').addEventListener('click',()=>showSaveHelp($('save-help').hidden,false));
 $('save-error-help').addEventListener('click',()=>showSaveHelp(true,true));
 $('save-file').addEventListener('change',()=>{picked('save-picked','save-file');clearSaveError();});
@@ -1153,6 +1325,32 @@ const systemWords=pt?{
  systemTitle:'Keys and firmware',systemIntro:'Everything is checked before installing. Your current files stay until you confirm.',pick:'Choose files',drop:'or drop them here',
  installed:'Installed',selected:'Selected',generation:'Key generation (index)',required:'Firmware required generation',ready:'Files validated. Review versions and confirm.',review:'Review versions and confirm.',firmware_downgrade:'The selected firmware is older than the installed firmware.',keys_downgrade:'The new keys lose generations present in the installed keys.',keys_firmware_old:'These keys may not open the installed firmware. Continuing may make it unusable.',keys_unknown:'The key generation could not be verified.',installed_unknown:'The installed firmware could not be verified.',firmware_games_removed:'Game files found in the firmware package were left out. Only the firmware will be installed.',firmware_keys_older:'This firmware is newer than your keys. It will install and games will run, but part of the firmware stays unreadable until you import newer keys.',
  receiving:'Receiving files',extracting:'Extracting ZIP',validating:'Validating files',prepare_pending:'Waiting for validation',commit_pending:'Waiting for installation',publishing:'Installing',complete:'Installation complete',failed:'Import failed; previous data was preserved.',idle:'Choose files to import.',archive:'The ZIP is damaged or unsupported.',archive_unsafe:'The ZIP contains unsafe paths, links or encrypted entries.',archive_limit:'The size or file count limit was exceeded.',file_limit:'Invalid file count.',file:'Use only a ZIP or the appropriate loose files, without mixing formats.',keys:'Invalid key file.',keys_header:'A valid header_key is required in prod.keys.',keys_limit:'Each key file must be at most 4 MiB.',firmware_keys:'Installed keys cannot read this firmware. Import compatible keys first.',firmware_keys_newer:'This firmware is newer than the installed keys. Import a prod.keys from a console on this firmware or a later one first.',firmware_incomplete:'Incomplete firmware: SystemVersion or MiiEdit is missing.',firmware_game:'The package contains game files.',firmware_duplicate:'The package contains duplicate names or versions.',firmware_version:'A valid NX firmware version could not be verified.',confirm_warnings:'Accept warnings before installing.',recovery:'The interrupted import could not be recovered. Discard it and select the files again.'};
+if(zh)Object.assign(systemWords,{
+ keysTitle:'导入密钥',firmware:'导入固件',keysHelp:'ZIP、prod.keys 或 title.keys。每个密钥文件最大 4 MiB。',
+ firmwareHelp:'ZIP 或解压后的 NCA 文件。安装前会检查固件版本。',folder:'或选择已解压的文件夹',
+ send:'上传并检查',confirm:'确认安装',cancel:'取消并删除导入任务',accept:'我已了解并接受这些警告。',
+ systemTitle:'密钥和固件',systemIntro:'安装前会检查所有文件。确认之前，现有文件会保持不变。',
+ pick:'选择文件',drop:'或将文件拖到此处',installed:'已安装',selected:'已选择',
+ generation:'密钥代数（索引）',required:'固件要求的密钥代数',ready:'文件已验证。请检查版本并确认。',review:'请检查版本并确认。',
+ firmware_downgrade:'所选固件版本低于已安装版本。',keys_downgrade:'新密钥缺少当前已安装密钥所具备的代数。',
+ keys_firmware_old:'这些密钥可能无法读取已安装的固件。继续操作可能导致固件无法使用。',
+ keys_unknown:'无法验证密钥代数。',installed_unknown:'无法验证已安装的固件。',
+ firmware_games_removed:'固件包中的游戏文件已排除，只会安装固件。',
+ firmware_keys_older:'此固件版本比密钥更新。安装后游戏仍可运行，但在导入更新的密钥之前，部分固件无法读取。',
+ receiving:'正在接收文件',extracting:'正在解压 ZIP',validating:'正在验证文件',
+ prepare_pending:'等待验证',commit_pending:'等待安装',publishing:'正在安装',complete:'安装完成',
+ failed:'导入失败；原有数据已保留。',idle:'请选择要导入的文件。',
+ archive:'ZIP 已损坏或不受支持。',archive_unsafe:'ZIP 包含不安全路径、链接或加密文件。',
+ archive_limit:'文件大小或数量超出限制。',file_limit:'文件数量无效。',
+ file:'请仅使用 ZIP，或使用对应的散装文件；不要混合格式。',
+ keys:'密钥文件无效。',keys_header:'prod.keys 中缺少有效的 header_key。',keys_limit:'每个密钥文件不得超过 4 MiB。',
+ firmware_keys:'已安装的密钥无法读取此固件。请先导入兼容的密钥。',
+ firmware_keys_newer:'此固件比已安装的密钥更新。请先导入来自运行此版本或更新版本固件主机的 prod.keys。',
+ firmware_incomplete:'固件不完整：缺少 SystemVersion 或 MiiEdit。',
+ firmware_game:'安装包中包含游戏文件。',firmware_duplicate:'安装包中包含重复的名称或版本。',
+ firmware_version:'无法验证有效的 NX 固件版本。',confirm_warnings:'安装前请接受警告。',
+ recovery:'无法恢复中断的导入。请删除该任务并重新选择文件。'
+});
 for(const [id,text]of Object.entries({'keys-title':systemWords.keysTitle,'firmware-title':systemWords.firmware,'keys-help':systemWords.keysHelp,'firmware-help':systemWords.firmwareHelp,
  'firmware-folder-label':systemWords.folder,'keys-send':systemWords.send,'firmware-send':systemWords.send,'system-confirm':systemWords.confirm,'system-cancel':systemWords.cancel,'system-warning-label':systemWords.accept,
  'system-title':systemWords.systemTitle,'system-intro':systemWords.systemIntro,'keys-pick':systemWords.pick,'firmware-pick':systemWords.pick,'keys-drop':systemWords.drop,'firmware-drop':systemWords.drop}))$(id).textContent=text;
@@ -1249,6 +1447,13 @@ const logWords=pt?{title:'Logs e capturas',help:'Baixe toda a pasta de logs, inc
  download:'Comprimir y descargar logs',cancel:'Cancelar',save:'Guardar archivo',scanning:'Preparando archivos…',compressing:'Comprimiendo y enviando',ready:'Archivo listo. Si no empieza la descarga, pulsa Guardar archivo.',cancelled:'Compresión cancelada.',failed:'No se pudieron preparar los logs. Los originales se conservan.',space:'No hay espacio libre suficiente para preparar el archivo.',read:'Un archivo de log cambió o no se pudo leer. Vuelve a intentarlo.',saving:'Iniciando descarga…'}:{
  title:'Logs and captures',help:'Download the entire log folder, including graphics captures, as a compressed .tar.zst file. Keep Jadyx in the library.',
  download:'Compress and download logs',cancel:'Cancel',save:'Save file',scanning:'Preparing files…',compressing:'Compressing and sending',ready:'Archive ready. If downloading does not start, click Save file.',cancelled:'Compression cancelled.',failed:'Could not prepare logs. Original files were preserved.',space:'Not enough free space to prepare the archive.',read:'A log file changed or could not be read. Try again.',saving:'Starting download…'};
+if(zh)Object.assign(logWords,{
+ title:'日志和图形捕获',help:'将整个日志文件夹（包括图形捕获）压缩为 .tar.zst 文件并下载。请让 Jadyx 保持在游戏库界面。',
+ download:'压缩并下载日志',cancel:'取消',save:'保存文件',scanning:'正在准备文件…',
+ compressing:'正在压缩并发送',ready:'压缩包已就绪。如果下载未自动开始，请点击“保存文件”。',
+ cancelled:'已取消压缩。',failed:'无法准备日志；原始文件已保留。',
+ space:'可用空间不足，无法准备压缩包。',read:'日志文件已更改或无法读取，请重试。',saving:'正在开始下载…'
+});
 $('logs-title').textContent=logWords.title;$('logs-help').textContent=logWords.help;
 $('logs-download').textContent=logWords.download;$('logs-cancel').textContent=logWords.cancel;
 $('logs-file').textContent=logWords.save;
@@ -1313,6 +1518,19 @@ const uw=pt?{kicker:'Atualização do Jadyx',title:'Atualizar Jadyx',preparing:'
  installing:'Installing the update',installingb:'Jadyx closed to be installed. When Device Portal finishes, open it on the console: it confirms the new version.',
  reconnect:'Connect again',banner:'Jadyx update ready',bannerb:'Install it over Jadyx from Xbox Device Portal.',open:'View steps',
  busy:'Wait for active transfers to finish.',verify_in_app:'Open Updates on the console and verify the package again.',failed:'Could not prepare the package. Try again.'};
+if(zh)Object.assign(uw,{
+ kicker:'Jadyx 更新',title:'更新 Jadyx',preparing:'正在准备已验证的安装包…',verified:'签名已验证',
+ s1:'连接浏览器',s1b:'已完成：此浏览器已连接到主机。',s2:'下载并安装',
+ s2b:'安装包将开始下载，Xbox Device Portal 会在另一个标签页中打开。',
+ go:'下载并安装',again:'重新下载',s3:'在 Device Portal 中完成安装',
+ s3b:'如果出现证书警告，请选择 Advanced → Continue。然后选择 Add → 选中下载的文件 → Next → Install。',
+ portal:'打开 Device Portal',
+ keep:'请勿卸载 Jadyx，否则会删除存档和设置。请直接覆盖安装。',skip:'返回内容页面',
+ installing:'正在安装更新',installingb:'Jadyx 已关闭以便安装。Device Portal 完成后，请在主机上重新打开应用以确认新版本。',
+ reconnect:'重新连接',banner:'Jadyx 更新已就绪',bannerb:'请通过 Xbox Device Portal 覆盖安装。',open:'查看步骤',
+ busy:'请等待当前传输完成。',verify_in_app:'请在主机上打开“更新”，并重新验证安装包。',
+ failed:'无法准备安装包，请重试。'
+});
 for(const [id,key]of [['update-kicker','kicker'],['update-title','title'],['update-verified','verified'],['update-s1','s1'],['update-s1b','s1b'],['update-s2','s2'],
  ['update-s2b','s2b'],['update-s3','s3'],['update-s3b','s3b'],['update-portal-label','portal'],['update-keep','keep'],['update-skip','skip'],
  ['update-installing-title','installing'],['update-installing-body','installingb'],['update-reconnect','reconnect'],['update-banner-title','banner'],

@@ -36,6 +36,11 @@ CheatCatalog LoadCatalog(const std::filesystem::path& title_dir, const BuildId& 
 bool InstallDbCheats(const std::filesystem::path& title_dir, CheatCategory category,
                      const BuildId& build_id, std::string_view cheats);
 
+/// Installs one parsed Portal file in its own mod folder, with all entries disabled.
+/// Returns an error word or empty on success, and sets `imported` to the valid entry count.
+std::string InstallPortalCheats(const std::filesystem::path& title_dir, const BuildId& build_id,
+                               std::string_view cheats, std::size_t& imported);
+
 /// Saves `set`'s toggles, keeping those of the game's other builds.
 bool SaveToggles(const CheatSet& set);
 

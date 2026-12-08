@@ -3,6 +3,7 @@
 #include "jadyx/cheats/cheat_store.h"
 
 #include <charconv>
+#include <system_error>
 
 #include <fmt/format.h>
 
@@ -78,6 +79,44 @@ bool InstallDbCheats(const std::filesystem::path& title_dir, CheatCategory categ
     // Toggles first: a cheats file without them would run every cheat at the next boot.
     return WriteIfChanged(toggles_path, MergeCheatToggles(existing, entries)) &&
            WriteIfChanged(folder / (HexId(build_id) + ".txt"), cheats);
+}
+
+std::string InstallPortalCheats(const std::filesystem::path& title_dir, const BuildId& build_id,
+                               std::string_view text, std::size_t& imported) {
+    constexpr std::size_t MaxFileBytes = 1024 * 1024;
+    constexpr std::size_t MaxImports = 128;
+    imported = 0;
+    if (text.empty()) return "invalid";
+    if (text.size() > MaxFileBytes) return "limit";
+
+    auto entries = Core::Memory::TextCheatParser{}.Parse(text);
+    if (entries.size() < 2) return "invalid";
+    imported = entries.size() - 1;
+    for (auto& entry : entries) entry.enabled = false;
+    const std::string toggles = Core::Memory::FormatCheatToggles(entries);
+
+    std::error_code ec;
+    std::filesystem::create_directories(title_dir, ec);
+    if (ec) return "disk";
+
+    std::filesystem::path mod_dir;
+    for (std::size_t index = 1; index <= MaxImports; ++index) {
+        auto candidate = title_dir / fmt::format("Jadyx Portal {:03}", index);
+        if (std::filesystem::create_directory(candidate, ec)) {
+            mod_dir = std::move(candidate);
+            break;
+        }
+        if (ec) return "disk";
+    }
+    if (mod_dir.empty()) return "limit";
+
+    const auto cheats_dir = mod_dir / "cheats";
+    if (!std::filesystem::create_directory(cheats_dir, ec) || ec) return "disk";
+    // The toggles must exist first: Eden enables every cheat whose name is absent from this file.
+    if (!WriteFileAtomically(cheats_dir / "toggles.txt", toggles) ||
+        !WriteFileAtomically(cheats_dir / (HexId(build_id) + ".txt"), text))
+        return "disk";
+    return {};
 }
 
 bool SaveToggles(const CheatSet& set) {

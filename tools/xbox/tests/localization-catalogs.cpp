@@ -25,10 +25,12 @@ int main() {
     check(negotiate({L"pt-BR"}) == L"pt-BR");
     check(negotiate({L"pt"}) == L"pt-BR");
     check(negotiate({L"pt-PT", L"es-ES"}) == L"pt-BR"); // Another variant beats the next preference.
+    check(negotiate({L"zh-CN"}) == L"zh-CN");
+    check(negotiate({L"zh-Hans-CN"}) == L"zh-CN");
     check(negotiate({L"de-DE"}) == L"en");
     check(negotiate({}) == L"en");
 
-    // Every catalog is complete (MakeCatalog enforces it at compile time; this guards the registry).
+    // Every registered catalog is complete.
     for (const auto& language : languages)
         for (std::size_t i = 0; i < TextCount; ++i) check(!(*language.catalog)[i].empty());
 
@@ -59,6 +61,14 @@ int main() {
     check(Plural(Text::GamesCountOne, Text::GamesCountOther, 0) == L"0 jogo");
     check(Plural(Text::GamesCountOne, Text::GamesCountOther, 1) == L"1 jogo");
     check(Plural(Text::GamesCountOne, Text::GamesCountOther, 2) == L"2 jogos");
+
+    SetUiLanguage(*FindUiLanguage(L"zh-CN"));
+    check(Tr(Text::Play) == L"开始游戏");
+    check(Plural(Text::GamesCountOne, Text::GamesCountOther, 2) == L"2 个游戏");
+    check(Tr(Text::Online) == L"联机");
+    check(Tr(Text::ModsTitle) == L"Mod");
+    check(Format(Text::UpdaterVersions, {L"0.4.4.3", L"0.4.4.4"}) ==
+          L"当前版本 0.4.4.3  →  新版本 0.4.4.4");
 
     // A language with a "few" form uses its extra text, and Other where it has none.
     static constexpr PluralEntry few[]{{Text::GamesCountOther, PluralForm::Few, L"{0} gry"}};

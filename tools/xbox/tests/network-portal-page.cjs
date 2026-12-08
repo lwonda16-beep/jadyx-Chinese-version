@@ -4,6 +4,8 @@ const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto'),
 const header=fs.readFileSync('src/jadyx/storage/network_portal_page.h','utf8');
 const script=header.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(script,{filename:'network-portal-page.js'});
+assert.match(header,/id="files" type="file" accept="[^"]*\.xci/,'game upload picker accepts XCI files');
+assert.match(header,/id="content-files" type="file" accept="[^"]*\.xci/,'content upload picker accepts XCI files');
 // /logo.png serves the app's controller logo; its embedded bytes must match the packaged asset.
 const logo=fs.readFileSync('src/jadyx/storage/network_portal_logo.h','utf8').match(/Logo\[\]=\{([\s\S]*?)\};/)[1].match(/0x[0-9a-f]{2}/g).map(Number);
 assert.ok(Buffer.from(logo).equals(fs.readFileSync('dist/uwp/Assets/Square150x150Logo.scale-200.png')),'network_portal_logo.h is stale');
@@ -33,6 +35,9 @@ for(const size of [0,3,55,56,63,64,65,128,131072]){
  await browserScenario({collision:true});
  await browserScenario({pause:true});
  await browserScenario({queue:true});
+ await browserScenario({xci:true});
+ await browserScenario({xci:true,language:'zh-CN'});
+ await browserScenario({xci:true,language:'zh-Hans'});
  console.log('PASS: browser client mocked 5GiB queue/chunks4-16-64/64-bit resume/lost ACK/different file/collision/pause; no whole-file arrayBuffer');
  for(const language of ['es','en','pt-BR'])for(const kind of ['keys','firmware'])for(const zip of [false,true])await systemScenario(kind,zip,language);
  console.log('PASS: browser keys/firmware, ZIP/loose, review warning checkbox and explicit confirmation (mock HTTP)');
@@ -53,7 +58,7 @@ async function browserScenario(options){
    addEventListener:(event,callback)=>callbacks.set(id+':'+event,callback)});
   return elements.get(id);
  };
- const length=5*1024**3,id='a'.repeat(32),name='base.nsp';
+ const length=5*1024**3,id='a'.repeat(32),name=options.xci?'base.xci':'base.nsp';
  const selected={name,size:length,lastModified:123,slice:(start,end=length)=>({size:end-start,arrayBuffer:async()=>{
   assert.ok(end-start<=65536,'large file must never be loaded as ArrayBuffer');return new Uint8Array(end-start).buffer;
  }})};
@@ -96,11 +101,26 @@ async function browserScenario(options){
    });
   }
  }
- context=vm.createContext({document:{getElementById:element,documentElement:{},body:{classList:{toggle(){},add(){},remove(){}},append(){}}},navigator:{language:'es'},
-  location:{search:'?chunk='+(options.chunk||16)},URLSearchParams,TextEncoder,Uint8Array,Uint32Array,DataView,
+ context=vm.createContext({document:{getElementById:element,documentElement:{},body:{classList:{toggle(){},add(){},remove(){}},append(){}}},navigator:{language:options.language||'es'},
+  location:{search:'?chunk='+(options.chunk||16),hash:''},URLSearchParams,TextEncoder,Uint8Array,Uint32Array,DataView,
   performance,XMLHttpRequest:XHR,fetch,btoa:value=>Buffer.from(value,'binary').toString('base64'),
   setTimeout:callback=>{queueMicrotask(callback);return 1;},setInterval:()=>1,clearInterval:()=>{},selected});
  vm.runInContext(script,context);
+ if(options.language?.startsWith('zh')){
+  assert.equal(context.document.documentElement.lang,'zh-CN');
+  assert.equal(context.document.title,'Jadyx 网络门户');
+  assert.equal(element('portal-cap').textContent,'本地门户');
+  assert.equal(element('fileslabel').textContent,'选择 NSP、NSZ、XCI、XCZ、NCA 或 NRO 文件');
+  assert.equal(element('tab-games').textContent,'游戏');
+  assert.equal(element('tab-system').textContent,'系统');
+  assert.equal(element('cat-firmware').textContent,'固件');
+  assert.equal(element('cat-logs').textContent,'日志');
+  for(const [expression,expected] of [
+   ['libraryWords.title','游戏库'],['libraryWords.cheats_tab','金手指'],['saveWords.tab','存档'],['amiiboWords[\"amiibo-tab-list\"]','我的 Amiibo'],
+   ['nxWords[\"nx-title\"]','登录 Nextendo'],['systemWords.systemTitle','密钥和固件'],['logWords.title','日志和图形捕获'],
+   ['uw.title','更新 Jadyx']
+  ])assert.equal(vm.runInContext(expression,context),expected,expression+' uses the Chinese catalog');
+ }
  if(options.resume||options.different){
   const signature=await vm.runInContext('fingerprint(selected)',context);
   const offset=4*1024**3+1048576;
@@ -115,9 +135,9 @@ async function browserScenario(options){
   assert.equal(writes,0);assert.match(element('message').textContent,/existe/);
   element('name').value='renamed.nsp';await callbacks.get('send:click')();assert.equal(job.name,'renamed.nsp');assert.equal(job.phase,'complete');
  }else if(options.pause){assert.equal(job.offset,16*1048576);assert.equal(job.phase,'paused');}
- else{assert.equal(job.offset,length);assert.equal(job.phase,'complete');}
+ else{assert.equal(job.offset,length);assert.equal(job.phase,'complete');assert.equal(job.name,name);}
  if(job.phase==='complete'){
-  assert.equal(element('job').textContent,'Listo para importar.');
+  assert.equal(element('job').textContent,options.language?.startsWith('zh')?'可以开始导入。':'Listo para importar.');
   assert.equal(element('progress').value,0);
   assert.equal(element('queue').textContent,'');
  }
@@ -160,7 +180,7 @@ async function systemScenario(kind,zip,language){
   getResponseHeader(k){return k==='Upload-Offset'?String(system.file.offset):null;}
   send(blob){assert.equal(Number(this.headers['Upload-Offset']),system.file.offset);system.file.offset+=blob.size;system.file.received=system.file.offset;writes++;queueMicrotask(()=>{this.status=204;this.onload();});}
  }
- const context=vm.createContext({document:{getElementById:element,documentElement:{},body:{classList:{toggle(){},add(){},remove(){}},append(){}}},navigator:{language},location:{search:''},URLSearchParams,TextEncoder,Uint8Array,Uint32Array,DataView,
+ const context=vm.createContext({document:{getElementById:element,documentElement:{},body:{classList:{toggle(){},add(){},remove(){}},append(){}}},navigator:{language},location:{search:'',hash:''},URLSearchParams,TextEncoder,Uint8Array,Uint32Array,DataView,
   performance,XMLHttpRequest:XHR,fetch,btoa:v=>Buffer.from(v,'binary').toString('base64'),setTimeout:cb=>{queueMicrotask(cb);return 1;},setInterval:()=>1,clearInterval:()=>{}});
  vm.runInContext(script,context);
  assert.equal(element('keys-title').textContent,language==='es'?'Importar claves':language==='pt-BR'?'Importar chaves':'Import keys','initial keys card is a title, never an error');
@@ -182,7 +202,7 @@ async function libraryScenario(language){
  const click=n=>n.listeners.click();
  const app='0100000000010000',item='d'.repeat(64),upload='e'.repeat(32),length=3*1048576+5;
  let games=[{id:app,name:'Game',developer:'Dev',version:'1.0.0',removable:true}],contents=[{id:item,kind:'update',name:'Update',version:'1.0.1',bytes:1048576,internal:true}];
- let removal={serial:0,game:'',content:'',phase:'',error:''},content={},revision=1;
+ let removal={serial:0,game:'',content:'',phase:'',error:''},content={},revision=1,cheatEnabled=false,importedCheatFile;
  const response=(status,data={},headers={})=>({status,ok:status>=200&&status<300,json:async()=>JSON.parse(JSON.stringify(data)),headers:{get:k=>headers[k]??null}});
  const fetch=async(url,request={})=>{
   if(url==='/api/v1/pair')return response(200,{session:'test-session'});
@@ -196,6 +216,14 @@ async function libraryScenario(language){
   if(url==='/api/v1/library')return response(200,{revision,games});
   if(url.endsWith('/cover'))return response(404,{error:'cover'});
   if(url==='/api/v1/library/'+app+'/content')return response(200,{contents});
+  if(url==='/api/v1/library/'+app+'/cheats')return response(200,{used_words:cheatEnabled?2:0,word_budget:1024,
+   cheats:[{set:0,entry:1,name:'Infinite health',source:'Jadyx Portal 001',words:2,enabled:cheatEnabled}]});
+  if(url==='/api/v1/library/'+app+'/cheats/0/1'&&request.method==='PATCH'){
+   cheatEnabled=JSON.parse(request.body).enabled;return response(204);
+  }
+  if(url==='/api/v1/library/'+app+'/cheats/import'&&request.method==='POST'){
+   assert.equal(request.headers['Content-Type'],'text/plain');importedCheatFile=request.body;return response(201,{imported:1});
+  }
   if(request.method==='DELETE'&&url.startsWith('/api/v1/library/'+app)){
    const id=url.split('/content/')[1]||'';removal={serial:removal.serial+1,game:app,content:id,phase:'pending',error:''};return response(202,{removal});
   }
@@ -217,7 +245,7 @@ async function libraryScenario(language){
   send(blob){assert.equal(Number(this.headers['Upload-Offset']),content.offset);content.offset+=blob.size;content.received=content.offset;queueMicrotask(()=>{this.status=204;this.onload();});}
  }
  const file={name:'patch.nsp',size:length,lastModified:1,slice:(start,end=length)=>({size:end-start,arrayBuffer:async()=>new Uint8Array(end-start).buffer})};
- const context=vm.createContext({document:{getElementById:element,createElement:make,documentElement:{},body:{classList:{toggle(){},add(){},remove(){}},append(){}}},navigator:{language},location:{search:''},URLSearchParams,TextEncoder,Uint8Array,Uint32Array,DataView,
+ const context=vm.createContext({document:{getElementById:element,createElement:make,documentElement:{},body:{classList:{toggle(){},add(){},remove(){}},append(){}}},navigator:{language},location:{search:'',hash:''},URLSearchParams,TextEncoder,Uint8Array,Uint32Array,DataView,
   performance,XMLHttpRequest:XHR,fetch,URL:{createObjectURL:()=>'blob:x',revokeObjectURL(){}},btoa:v=>Buffer.from(v,'binary').toString('base64'),
   setTimeout:(cb,ms)=>{if(!(ms>=6000))queueMicrotask(cb);return 1;},clearTimeout:()=>{},setInterval:()=>1,clearInterval:()=>{}});
  vm.runInContext(script,context);
@@ -234,6 +262,14 @@ async function libraryScenario(language){
  assert.notEqual(element('library-note').textContent,'');
  element('content-files').files=[file];await click(element('content-send'));await delay();
  assert.equal(content.phase,'complete');assert.equal(element('items').children.length,1,'installed update is listed');
+ click(element('kind-cheats'));await delay();
+ assert.equal(element('kind-cheats').ariaSelected,'true');assert.equal(element('cheat-items').children.length,1);
+ assert.match(element('cheat-budget').textContent,/0 \/ 1024/);
+ const toggle=element('cheat-items').children[0].children[0];toggle.checked=true;await toggle.listeners.change();await delay();
+ assert.ok(requests.includes('PATCH /api/v1/library/'+app+'/cheats/0/1'));assert.match(element('cheat-budget').textContent,/2 \/ 1024/);
+ const cheatFile={name:'codes.txt',size:20};element('cheat-file').files=[cheatFile];await click(element('cheat-send'));
+ assert.ok(requests.includes('POST /api/v1/library/'+app+'/cheats/import'));assert.equal(importedCheatFile,cheatFile);
+ assert.match(element('cheat-note').textContent,/1/);assert.match(element('cheat-intro').textContent,/next|próxima|próximo/i);
  await click(element('game-remove'));assert.ok(!requests.includes('DELETE /api/v1/library/'+app));
  await click(element('game-remove'));assert.ok(requests.includes('DELETE /api/v1/library/'+app));
  await delay();assert.equal(element('game').hidden,true);assert.equal(element('library-list').hidden,false);assert.equal(element('games').children.length,0);
@@ -278,7 +314,7 @@ async function saveScenario(language){
  }
  const fileOf=(name,bytes)=>{const blob=new Blob([Buffer.from(bytes)]);return{name,size:blob.size,lastModified:1,slice:(a,b)=>blob.slice(a,b)};};
  const zip=fileOf('mi partida.zip',[0x50,0x4B,0x03,0x04,...Array(60).fill(7)]);
- const context=vm.createContext({document:{getElementById:element,createElement:make,documentElement:{},body:{classList:{toggle(){},add(){},remove(){}},append(){}}},navigator:{language},location:{search:''},URLSearchParams,TextEncoder,Uint8Array,Uint32Array,DataView,
+ const context=vm.createContext({document:{getElementById:element,createElement:make,documentElement:{},body:{classList:{toggle(){},add(){},remove(){}},append(){}}},navigator:{language},location:{search:'',hash:''},URLSearchParams,TextEncoder,Uint8Array,Uint32Array,DataView,
   performance,XMLHttpRequest:XHR,fetch,URL:{createObjectURL:()=>'blob:x',revokeObjectURL(){}},btoa:v=>Buffer.from(v,'binary').toString('base64'),
   setTimeout:(cb,ms)=>{if(!(ms>=6000))queueMicrotask(cb);return 1;},clearTimeout:()=>{},setInterval:callback=>{poll=callback;return 1;},clearInterval:()=>{}});
  vm.runInContext(script,context);
@@ -349,7 +385,7 @@ async function amiiboScenario(language,empty=false){
   throw Error('unexpected amiibo request '+url);
  };
  const fileOf=(name,size)=>({name,size,arrayBuffer:async()=>new ArrayBuffer(size)});
- const context=vm.createContext({document:{getElementById:element,createElement:make,documentElement:{},body:{classList:{toggle(){},add(){},remove(){}},append(){}}},navigator:{language},location:{search:''},URLSearchParams,TextEncoder,Uint8Array,Uint32Array,DataView,
+ const context=vm.createContext({document:{getElementById:element,createElement:make,documentElement:{},body:{classList:{toggle(){},add(){},remove(){}},append(){}}},navigator:{language},location:{search:'',hash:''},URLSearchParams,TextEncoder,Uint8Array,Uint32Array,DataView,
   performance,fetch,URL:{createObjectURL:()=>'blob:x',revokeObjectURL(){}},btoa:v=>Buffer.from(v,'binary').toString('base64'),
   setTimeout:(cb,ms)=>{if(!(ms>=6000))queueMicrotask(cb);return 1;},clearTimeout:()=>{},setInterval:()=>1,clearInterval:()=>{}});
  vm.runInContext(script,context);

@@ -9,6 +9,7 @@
 // so no browser request touches the library state.
 
 #include <atomic>
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <mutex>
@@ -50,6 +51,9 @@ public:
     /// copy like an install. Returns a portal error word.
     std::string Remove(const PortalRemoval& removal, std::stop_token stop = {},
                        const Content::Progress& progress = {});
+    std::optional<PortalCheatCatalog> ListCheats(std::uint64_t application);
+    std::string SetCheat(std::uint64_t application, std::uint32_t set, std::uint32_t entry, bool enabled);
+    PortalCheatImport ImportCheats(std::uint64_t application, const std::string& text);
 
 private:
     struct Game {
@@ -57,6 +61,7 @@ private:
         std::string launch_path; ///< The first dump: the base for its updates/DLC and its cover.
         std::filesystem::path relative_path;
         GameFiles files;
+        std::array<std::uint8_t, 8> build_id{};
         bool operator==(const Game&) const = default;
     };
     std::optional<Game> Find(std::uint64_t application) const;
@@ -66,6 +71,7 @@ private:
     const LibraryCache cache;
     std::atomic<std::uint64_t> installed{}, install_total{};
     mutable std::mutex mutex;
+    std::mutex cheats_mutex;
     std::vector<Game> games;
     std::uint32_t language{};
     std::uint64_t revision{};

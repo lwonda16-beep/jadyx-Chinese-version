@@ -18,6 +18,9 @@ void LibraryTests(int port) {
     const std::string game="0100000000010000",item(64,'d');
     std::atomic<std::uint64_t> covers{};
     std::atomic<bool> no_save{};
+    bool cheat_enabled=false;
+    std::string imported_cheats;
+    unsigned cheat_toggles=0;
     {
     Jadyx::NetworkPortal portal{fixture/"games"};
     portal.SetLibrary({
@@ -29,6 +32,21 @@ void LibraryTests(int port) {
             if (id!=application) return "game";
             if (no_save) return "no_save";
             zip="PK"; return {};
+        },
+        .cheats=[&](std::uint64_t id) -> std::optional<Jadyx::PortalCheatCatalog> {
+            if (id!=application) return std::nullopt;
+            return Jadyx::PortalCheatCatalog{.used_words=cheat_enabled?2u:0u,.word_budget=1024,
+                .cheats={{.set=0,.entry=1,.name="Infinite health",.source="Jadyx Portal 001",.words=2,.enabled=cheat_enabled}}};
+        },
+        .set_cheat=[&](std::uint64_t id,std::uint32_t set,std::uint32_t entry,bool enabled) {
+            if(id!=application)return std::string{"game"};
+            if(set!=0||entry!=1)return std::string{"cheat"};
+            cheat_enabled=enabled;++cheat_toggles;return std::string{};
+        },
+        .import_cheats=[&](std::uint64_t id,const std::string& text) {
+            if(id!=application)return Jadyx::PortalCheatImport{.error="game"};
+            if(text=="invalid")return Jadyx::PortalCheatImport{.error="invalid"};
+            imported_cheats=text;return Jadyx::PortalCheatImport{.imported=2};
         },
     });
     Check(portal.Start("127.0.0.1",static_cast<unsigned short>(port)),"library listener");
@@ -53,6 +71,31 @@ void LibraryTests(int port) {
     Check(Status(client.Get("/api/v1/library/0100000000010000X/cover",headers))==404 && covers==2,"malformed id never reaches the view");
     const auto contents=client.Get("/api/v1/library/"+game+"/content",headers);
     Check(Status(contents)==200 && Json::parse(contents->body).at("contents")[0].at("id")==item,"content listing");
+    const auto cheats_path="/api/v1/library/"+game+"/cheats";
+    Check(Status(client.Get(cheats_path))==401,"cheat list requires the session");
+    const auto cheats=client.Get(cheats_path,headers);
+    Check(Status(cheats)==200 && Json::parse(cheats->body).at("word_budget")==1024 &&
+          Json::parse(cheats->body).at("cheats")[0].at("enabled")==false,"cheat listing includes disabled state and opcode budget");
+    Check(Status(client.Get("/api/v1/library/0100000000020000/cheats",headers))==404,"unknown game has no cheat list");
+    const auto cheat_toggle=cheats_path+"/0/1";
+    Check(Status(client.Patch(cheat_toggle,{{"Origin",origin}},R"({"enabled":true})","application/json"))==401,
+          "cheat toggle requires the session");
+    Check(Status(client.Patch(cheat_toggle,headers,R"({"enabled":true})","application/json"))==204 &&
+          cheat_enabled && cheat_toggles==1,"cheat toggle persists an explicit boolean");
+    Check(Status(client.Patch(cheats_path+"/0/2",headers,R"({"enabled":true})","application/json"))==404,
+          "unknown cheat entry is refused");
+    Check(Status(client.Patch(cheat_toggle,headers,R"({"enabled":"true"})","application/json"))==400 &&
+          cheat_toggles==1,"cheat toggle rejects non-boolean values");
+    const auto cheat_import=cheats_path+"/import";
+    const auto imported=client.Post(cheat_import,headers,"Atmosphere cheat text","text/plain");
+    Check(Status(imported)==201 && Json::parse(imported->body).at("imported")==2,
+          "Atmosphere text import accepts the bounded plain-text request");
+    Check(imported_cheats=="Atmosphere cheat text","cheat import receives its original bytes");
+    Check(Status(client.Post(cheat_import,headers,"invalid","text/plain"))==422,"invalid Atmosphere text is reported");
+    Check(Status(client.Post(cheat_import,headers,"Atmosphere cheat text","application/json"))==400,
+          "cheat import requires plain text");
+    Check(Status(client.Post(cheat_import,headers,std::string((1u<<20)+1,'x'),"text/plain"))==413,
+          "cheat import is capped at 1 MiB");
     Check(Json::parse(client.Get("/api/v1/status",headers)->body).at("install")==Json{{"done",3},{"total",9}},"install progress in status");
 
     // A content upload names its kind and game; both are checked before anything is created.

@@ -1,5 +1,19 @@
 # Portal local de importación
 
+## XCI y traducción del portal (20 de octubre de 2026)
+
+En el código actual, XCI no está bloqueado por la interfaz ni por la extensión: los selectores
+del portal aceptan `.xci`, `NspUpload` permite ese nombre y `NspImport` deriva los archivos con
+cabecera `HEAD` a `ValidateXci`. El test de navegador ahora recorre una subida simulada con nombre
+`.xci`, y el harness TCP publica `transport.xci` usando un validador sintético. Esto confirma la
+ruta de transporte y publicación, no la validación de un volcado XCI real ni una prueba en Series.
+El gate histórico de abajo solo documentó un NSP real; no demuestra que un XCI concreto sea válido.
+El mensaje de progreso del portal ahora dice «archivo del juego» en vez de asumir NSP.
+
+La interfaz web integrada negocia `zh-CN` y `zh-Hans` además de inglés, español y portugués
+brasileño. Se traducen también las vistas de biblioteca, contenido, partidas, amiibo, Nextendo,
+claves/firmware y exportación de logs; las extensiones y los límites de transferencia no cambian.
+
 ## Estado: 19 octubre 2026
 
 Integrado en `main` mediante merge6e2983386b, junto con portugués brasileño y ajustes

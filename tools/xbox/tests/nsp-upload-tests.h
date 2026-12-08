@@ -156,7 +156,7 @@ void UploadTests(int port, bool large) {
     const auto total=large ? (5ULL << 30) : (32ULL << 20);
     auto creation=headers;
     creation.emplace("Upload-Length",std::to_string(total));
-    creation.emplace("Upload-Metadata","filename "+httplib::detail::base64_encode("transport.nsp")+",fingerprint "+httplib::detail::base64_encode(fingerprint));
+    creation.emplace("Upload-Metadata","filename "+httplib::detail::base64_encode("transport.xci")+",fingerprint "+httplib::detail::base64_encode(fingerprint));
     const auto created=client.Post("/api/v1/uploads",creation);
     Check(Status(created)==201,"tus HTTP creation");
     const auto url=created->get_header_value("Location");
@@ -203,7 +203,7 @@ void UploadTests(int port, bool large) {
     std::printf("TCP loopback %llu MiB, %.2f s, %.2f MiB/s (desktop synthetic, not Xbox/LAN certification)\n",
         static_cast<unsigned long long>(total >> 20),seconds,(total/1048576.0)/seconds);
     portal.Stop();
-    Check(fs::file_size(fixture/"remote/games/transport.nsp")==total,"64-bit final size");
+    Check(fs::file_size(fixture/"remote/games/transport.xci")==total,"XCI accepted, transferred and published");
     // Recursive cleanup is confined to the newly created fixture under the known test directory.
     Check(fixture.parent_path()==parent && fixture.filename().string().starts_with("fixture-"),"cleanup confined to fixture");
     fs::remove_all(fixture);

@@ -11,6 +11,7 @@
 #include "common/settings.h"
 #include "core/file_sys/common_funcs.h"
 #include "core/hle/service/acc/profile_manager.h"
+#include "jadyx/cheats/cheat_store.h"
 #include "jadyx/content/content_actions.h"
 #include "jadyx/content/content_service.h"
 #include "jadyx/library/save_transfer.h"
@@ -108,7 +109,7 @@ void PortalLibrarySource::Publish(const std::vector<LibraryEntry>& entries, std:
                                  .developer = Utf16ToUtf8(entry.developer),
                                  .version = Utf16ToUtf8(entry.display_version), .removable = removable},
                         .launch_path = entry.launch_path, .relative_path = entry.relative_path,
-                        .files = std::move(files)});
+                        .files = std::move(files), .build_id = entry.build_id});
     }
     std::lock_guard lock{mutex};
     if (next == games && language_ == language) return;
@@ -144,6 +145,13 @@ PortalLibrary PortalLibrarySource::View() {
         .save_export = [this](std::uint64_t application, std::string& zip) -> std::string {
             if (!Find(application)) return "game";
             return ExportSave(application, zip);
+        },
+        .cheats = [this](std::uint64_t application) { return ListCheats(application); },
+        .set_cheat = [this](std::uint64_t application, std::uint32_t set, std::uint32_t entry, bool enabled) {
+            return SetCheat(application, set, entry, enabled);
+        },
+        .import_cheats = [this](std::uint64_t application, const std::string& text) {
+            return ImportCheats(application, text);
         },
     };
 }
@@ -183,6 +191,66 @@ std::string PortalLibrarySource::Remove(const PortalRemoval& removal, std::stop_
         if (progress) progress(done, total);
     };
     return Content::MoveContent(removal.application, removal.content, removal.destination == "developer", stop, report);
+}
+
+std::optional<PortalCheatCatalog> PortalLibrarySource::ListCheats(std::uint64_t application) {
+    std::lock_guard cheats_lock{cheats_mutex};
+    const auto game = Find(application);
+    if (!game || std::all_of(game->build_id.begin(), game->build_id.end(),
+                             [](std::uint8_t byte) { return byte == 0; }))
+        return std::nullopt;
+
+    Cheats::BuildId build_id{};
+    std::copy(game->build_id.begin(), game->build_id.end(), build_id.begin());
+    const auto catalog = Cheats::LoadCatalog(Cheats::TitleLoadDirectory(application), build_id);
+    PortalCheatCatalog result{.used_words = catalog.UsedWords(), .word_budget = Cheats::WordBudget};
+    for (std::uint32_t set = 0; set < catalog.Sets().size(); ++set) {
+        const auto& file = catalog.Sets()[set];
+        for (std::uint32_t entry = 1; entry < file.cheats.size(); ++entry) {
+            const auto& cheat = file.cheats[entry];
+            result.cheats.push_back({.set = set, .entry = entry,
+                                     .name = std::string{Core::Memory::CheatName(cheat)},
+                                     .source = file.mod, .words = cheat.definition.num_opcodes,
+                                     .enabled = cheat.enabled});
+        }
+    }
+    return result;
+}
+
+std::string PortalLibrarySource::SetCheat(std::uint64_t application, std::uint32_t set,
+                                          std::uint32_t entry, bool enabled) {
+    std::lock_guard cheats_lock{cheats_mutex};
+    const auto game = Find(application);
+    if (!game) return "game";
+    if (std::all_of(game->build_id.begin(), game->build_id.end(),
+                    [](std::uint8_t byte) { return byte == 0; }))
+        return "build";
+
+    Cheats::BuildId build_id{};
+    std::copy(game->build_id.begin(), game->build_id.end(), build_id.begin());
+    auto catalog = Cheats::LoadCatalog(Cheats::TitleLoadDirectory(application), build_id);
+    if (set >= catalog.Sets().size() || entry == 0 || entry >= catalog.Sets()[set].cheats.size())
+        return "cheat";
+    const auto result = catalog.Set({set, entry}, enabled);
+    if (result == Cheats::ToggleResult::OverBudget) return "budget";
+    if (result == Cheats::ToggleResult::Changed && !Cheats::SaveToggles(catalog.Sets()[set]))
+        return "disk";
+    return {};
+}
+
+PortalCheatImport PortalLibrarySource::ImportCheats(std::uint64_t application, const std::string& text) {
+    std::lock_guard cheats_lock{cheats_mutex};
+    const auto game = Find(application);
+    if (!game) return {.error = "game"};
+    if (std::all_of(game->build_id.begin(), game->build_id.end(),
+                    [](std::uint8_t byte) { return byte == 0; }))
+        return {.error = "build"};
+
+    Cheats::BuildId build_id{};
+    std::copy(game->build_id.begin(), game->build_id.end(), build_id.begin());
+    std::size_t imported{};
+    const auto error = Cheats::InstallPortalCheats(Cheats::TitleLoadDirectory(application), build_id, text, imported);
+    return {.error = error, .imported = imported};
 }
 
 std::optional<std::string> PortalLibrarySource::Cover(std::uint64_t application) {

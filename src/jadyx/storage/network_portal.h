@@ -3,6 +3,7 @@
 #pragma once
 
 #include <chrono>
+#include <cstddef>
 #include <memory>
 #include <functional>
 #include <cstdint>
@@ -88,6 +89,23 @@ struct PortalContent {
     bool developer{}; ///< The console's copy is on D: (only with `internal`).
 };
 
+struct PortalCheat {
+    std::uint32_t set{}, entry{};
+    std::string name, source;
+    std::size_t words{};
+    bool enabled{};
+};
+
+struct PortalCheatCatalog {
+    std::size_t used_words{}, word_budget{};
+    std::vector<PortalCheat> cheats;
+};
+
+struct PortalCheatImport {
+    std::string error;
+    std::size_t imported{};
+};
+
 /// Read-only library view supplied by the coordinator. Every callback runs on a portal
 /// worker, must be thread safe and must outlive the server.
 struct PortalLibrary {
@@ -97,6 +115,12 @@ struct PortalLibrary {
     std::function<std::pair<std::uint64_t, std::uint64_t>()> progress;      ///< installed MiB, total MiB
     /// Zips the game's save into the string; returns an error word ("no_save" when there is none).
     std::function<std::string(std::uint64_t, std::string&)> save_export;
+    /// Cheats visible to the loader for the game's current build; nullopt means it has no build id.
+    std::function<std::optional<PortalCheatCatalog>(std::uint64_t)> cheats;
+    /// Sets one visible cheat and persists its toggles; returns an error word, empty on success.
+    std::function<std::string(std::uint64_t, std::uint32_t, std::uint32_t, bool)> set_cheat;
+    /// Imports one Atmosphere text file as a separate, disabled mod.
+    std::function<PortalCheatImport(std::uint64_t, const std::string&)> import_cheats;
 };
 
 struct PortalAmiiboFile {
