@@ -4,7 +4,7 @@
 # Every pull request must build. A merge to main does not build again: the PR already built the
 # merged result (pull_request checks out the merge commit), and Release builds main itself. Run it
 # by hand (Actions -> CI -> Run workflow, on any branch) to also get a signed test appx as a 14-day
-# artifact.
+# artifact. Without the project signing secrets, CI uses a temporary certificate for test packages.
 
 name: CI
 
@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: Also make a signed test appx
+        description: Also make a signed test appx (uses a temporary certificate if project secrets are unavailable)
         type: boolean
         default: true
 
@@ -37,4 +37,5 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       package: ${{ github.event_name == 'workflow_dispatch' && inputs.package }}
+      allow_temporary_signing: ${{ github.event_name == 'workflow_dispatch' }}
     secrets: inherit

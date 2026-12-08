@@ -10,7 +10,11 @@ on:
   workflow_call:
     inputs:
       package:
-        description: Also make the signed appx (needs the signing secrets)
+        description: Also make the signed appx
+        type: boolean
+        default: false
+      allow_temporary_signing:
+        description: Allow a one-time self-signed certificate when project signing secrets are unavailable
         type: boolean
         default: false
       package_version:
@@ -279,28 +283,60 @@ jobs:
           path: ${{ runner.temp }}/mesa
 
       - name: Pack and sign
+        id: package
         shell: powershell
         env:
           JADYX_PFX_BASE64: ${{ secrets.JADYX_PFX_BASE64 }}
           JADYX_PFX_PASSWORD: ${{ secrets.JADYX_PFX_PASSWORD }}
+          ALLOW_TEMPORARY_SIGNING: ${{ inputs.allow_temporary_signing }}
           PACKAGE_VERSION: ${{ inputs.package_version }}
         run: |
           $ErrorActionPreference = "Stop"
-          # Every package carries the project's certificate, so the console updates in place.
-          if (-not $env:JADYX_PFX_BASE64 -or -not $env:JADYX_PFX_PASSWORD) {
-              throw "The JADYX_PFX_BASE64 / JADYX_PFX_PASSWORD secrets are not set"
-          }
+          [xml]$sourceManifest = Get-Content dist\uwp\AppxManifest.xml -Raw
+          $publisher = $sourceManifest.Package.Identity.Publisher
           $pfx = Join-Path $env:RUNNER_TEMP "jadyx.pfx"
-          # A secret piped in from PowerShell can carry a BOM or line breaks; keep only base64.
-          $base64 = $env:JADYX_PFX_BASE64 -replace '[^A-Za-z0-9+/=]', ''
-          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($base64))
-          $params = @{
-              Release     = $true
-              PfxPath     = $pfx
-              SpirvToDxil = Join-Path $env:RUNNER_TEMP "mesa\spirv_to_dxil.dll"
+          $temporaryCert = $null
+          try {
+              if ($env:JADYX_PFX_BASE64 -or $env:JADYX_PFX_PASSWORD) {
+                  if (-not $env:JADYX_PFX_BASE64 -or -not $env:JADYX_PFX_PASSWORD) {
+                      throw "Both JADYX_PFX_BASE64 and JADYX_PFX_PASSWORD must be set"
+                  }
+                  # Release and configured CI builds keep the stable project signer.
+                  $base64 = $env:JADYX_PFX_BASE64 -replace '[^A-Za-z0-9+/=]', ''
+                  [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($base64))
+                  $signingMode = "project"
+              } elseif ($env:ALLOW_TEMPORARY_SIGNING -eq "true") {
+                  $temporaryCert = New-SelfSignedCertificate `
+                      -Type CodeSigningCert `
+                      -Subject $publisher `
+                      -CertStoreLocation Cert:\CurrentUser\My `
+                      -KeyExportPolicy Exportable `
+                      -KeyLength 2048 `
+                      -HashAlgorithm SHA256 `
+                      -NotAfter (Get-Date).AddDays(365)
+                  $password = [Guid]::NewGuid().ToString("N")
+                  $securePassword = ConvertTo-SecureString $password -AsPlainText -Force
+                  Export-PfxCertificate -Cert $temporaryCert -FilePath $pfx -Password $securePassword | Out-Null
+                  $env:JADYX_PFX_PASSWORD = $password
+                  $signingMode = "temporary"
+                  Write-Warning "Using a temporary signing certificate, valid for 365 days. This test package cannot update an install signed by the project certificate."
+              } else {
+                  throw "Signing secrets are missing and temporary signing is disabled"
+              }
+              $params = @{
+                  Release     = $true
+                  PfxPath     = $pfx
+                  PublisherCN = $publisher
+                  SpirvToDxil = Join-Path $env:RUNNER_TEMP "mesa\spirv_to_dxil.dll"
+              }
+              if ($env:PACKAGE_VERSION) { $params.Version = $env:PACKAGE_VERSION }
+              & tools\xbox\package-appx.ps1 @params
+          } finally {
+              if (Test-Path -LiteralPath $pfx) { Remove-Item -LiteralPath $pfx -Force }
+              if ($temporaryCert) {
+                  Remove-Item -LiteralPath "Cert:\CurrentUser\My\$($temporaryCert.Thumbprint)" -Force
+              }
           }
-          if ($env:PACKAGE_VERSION) { $params.Version = $env:PACKAGE_VERSION }
-          try { & tools\xbox\package-appx.ps1 @params } finally { Remove-Item $pfx -Force }
 
           [xml]$mf = Get-Content build-uwp\package\layout\AppxManifest.xml -Raw
           $version = $mf.Package.Identity.Version
@@ -313,6 +349,7 @@ jobs:
               version = $version
               commit  = $env:GITHUB_SHA
               run     = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+              signing = $signingMode
           } | ConvertTo-Json | Set-Content -Encoding ascii out\build-info.json
           Get-ChildItem out -File | Sort-Object Name | ForEach-Object {
               "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
