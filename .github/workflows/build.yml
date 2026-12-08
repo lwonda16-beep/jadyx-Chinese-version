@@ -313,13 +313,13 @@ jobs:
                       -KeyExportPolicy Exportable `
                       -KeyLength 2048 `
                       -HashAlgorithm SHA256 `
-                      -NotAfter (Get-Date).AddDays(30)
+                      -NotAfter (Get-Date).AddDays(365)
                   $password = [Guid]::NewGuid().ToString("N")
                   $securePassword = ConvertTo-SecureString $password -AsPlainText -Force
                   Export-PfxCertificate -Cert $temporaryCert -FilePath $pfx -Password $securePassword | Out-Null
                   $env:JADYX_PFX_PASSWORD = $password
                   $signingMode = "temporary"
-                  Write-Warning "Using a temporary signing certificate, valid for 30 days. This test package cannot update an install signed by the project certificate."
+                  Write-Warning "Using a temporary signing certificate, valid for 365 days. This test package cannot update an install signed by the project certificate."
               } else {
                   throw "Signing secrets are missing and temporary signing is disabled"
               }
